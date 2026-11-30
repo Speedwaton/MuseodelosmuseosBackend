@@ -13,12 +13,30 @@ que el servicio inicia.
 `ms-tienda` se comunica con `ms-usuarios` (`RestClient`) para comprobar que el cliente existe y está activo
 antes de registrar una compra, y guarda su nombre en la solicitud.
 
+Además hay dos módulos de infraestructura (Spring Cloud):
+
+| Módulo | Puerto | Para qué sirve |
+|---|---|---|
+| `eureka-server` | 8761 | **Registro de servicios (Eureka).** Cada microservicio se anota aquí al iniciar con su nombre y dirección. Panel: <http://localhost:8761> |
+| `api-gateway` | 8080 | **Puerta de entrada única (Spring Cloud Gateway).** Recibe todas las peticiones y las reenvía al microservicio correcto, buscándolo por su nombre en Eureka |
+
+```
+App / navegador ──► API Gateway :8080 ──► /api/usuarios/**                    ──► ms-usuarios :8081
+                          │               /api/museos/**                      ──► ms-museos   :8082
+                          │               /api/productos, solicitudes, envio  ──► ms-tienda   :8083
+                          └── pregunta a Eureka :8761 dónde está cada servicio (rutas lb://nombre)
+```
+
+Así se puede usar **una sola dirección** (`http://localhost:8080`) para toda la API. Los microservicios siguen
+respondiendo también directo en su propio puerto, y si Eureka no está encendido igual funcionan.
+
 ## Tecnología
 
 | Tecnología | Versión |
 |---|---|
 | Java | 17 |
 | Spring Boot | 3.5.14 (Web, Data JPA, Validation) |
+| Spring Cloud | 2025.0.2 (Netflix Eureka y Gateway) |
 | MySQL | 8.4 (Laragon), conector `mysql-connector-j` |
 | Maven | Wrapper incluido (`mvnw.cmd`) |
 | Pruebas | JUnit 5, Mockito, AssertJ, MockMvc (`spring-boot-starter-test`) |
@@ -44,7 +62,11 @@ ms-xxx/src/main/resources/
 ## Cómo ejecutarlo
 
 1. Abre **Laragon** y presiona **Iniciar todo** (o solo MySQL). Usuario `root`, sin contraseña.
-2. Desde esta carpeta, inicia cada microservicio en su propia terminal:
+2. Desde esta carpeta, inicia primero **Eureka**, luego los microservicios y al final el **Gateway**, cada uno en su propia terminal:
+
+```bash
+mvnw.cmd -pl eureka-server spring-boot:run
+```
 
 ```bash
 mvnw.cmd -pl ms-usuarios spring-boot:run
@@ -58,12 +80,20 @@ mvnw.cmd -pl ms-museos spring-boot:run
 mvnw.cmd -pl ms-tienda spring-boot:run
 ```
 
-3. Comprueba en el navegador: <http://localhost:8082/api/museos>
+```bash
+mvnw.cmd -pl api-gateway spring-boot:run
+```
+
+3. Comprueba en el navegador:
+   - Eureka con los 3 servicios registrados: <http://localhost:8761>
+   - Un microservicio a través del Gateway: <http://localhost:8080/api/museos>
+   - El mismo microservicio directo: <http://localhost:8082/api/museos>
 
 > Las bases `museo_usuarios`, `museo_museos` y `museo_tienda` se crean solas. Como `schema.sql` borra y vuelve
 > a crear las tablas, **cada reinicio deja los datos de demostración originales**.
 
-También se pueden abrir en IntelliJ IDEA (abrir `pom.xml` como proyecto) y ejecutar cada `*Application`.
+También se pueden abrir en IntelliJ IDEA (abrir `pom.xml` como proyecto) y ejecutar cada `*Application`,
+en el mismo orden: `EurekaServerApplication`, los tres microservicios y `ApiGatewayApplication`.
 
 ## Swagger: probar los endpoints desde el navegador
 
@@ -98,10 +128,15 @@ mvnw.cmd test
 | `ms-tienda/.../SolicitudServiceTest` | Compra con totales del servidor, falta de stock (409), cuenta inactiva (403) y ms-usuarios caído (503) |
 | `ms-tienda/.../ProductoServiceTest` | Catálogo, productos desactivados y códigos repetidos |
 | `ms-tienda/.../SolicitudControllerTest` | Cotizador de envío, compra (201/400/409) y validación de consultas |
+| `eureka-server/.../EurekaServerApplicationTest` | Que el servidor Eureka arranca |
+| `api-gateway/.../ApiGatewayApplicationTest` | Que el Gateway carga las 3 rutas `lb://` hacia los microservicios |
 
-Total: **61 pruebas**. Usan repositorios simulados con Mockito, así que no necesitan MySQL encendido.
+Total: **63 pruebas**. Usan repositorios simulados con Mockito, así que no necesitan MySQL ni Eureka encendidos.
 
 ## Endpoints
+
+Todos se pueden llamar directo en el puerto de su microservicio o **a través del API Gateway** con la misma ruta,
+por ejemplo `http://localhost:8080/api/usuarios/login`.
 
 ### ms-usuarios — `http://localhost:8081`
 
