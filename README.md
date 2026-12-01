@@ -192,3 +192,13 @@ Los errores siempre responden `{"error": "mensaje"}`, que la app muestra tal cua
 
 Es un backend de desarrollo: no tiene autenticación por token y los servicios escuchan en todas las
 interfaces de red. Las contraseñas sí se guardan cifradas (PBKDF2 con sal) y nunca se devuelven en las respuestas.
+
+## Planificación (Trello)
+
+Tablero **Museo de los Museos — DSY1105**, con la distribución de tareas entre Giancarlo Ovalle y Andrés Carreño.
+
+![Tablero de Trello con la distribución de tareas](docs/trello.png)
+
+- **Listas:** Por hacer, En progreso, En revisión y Listo. La lista *Listo* es larga, así que en la imagen aparece en tres columnas.
+- **Etiquetas:** azul = App Android · verde = Backend (Spring Boot) · amarillo = Pruebas · morado = Documentación y entrega.
+- Cada tarjeta indica quién la realizó.
