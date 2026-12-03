@@ -133,6 +133,23 @@ mvnw.cmd test
 
 Total: **63 pruebas**. Usan repositorios simulados con Mockito, así que no necesitan MySQL ni Eureka encendidos.
 
+### Cobertura (mínimo 80 %)
+
+JaCoCo mide qué líneas ejecutan las pruebas. No se cuentan las clases `*Application`, que solo arrancan Spring.
+
+| Microservicio | Líneas cubiertas |
+|---|---|
+| ms-usuarios | 85 % |
+| ms-museos | 94 % |
+| ms-tienda | 85 % |
+
+```bash
+mvnw.cmd test     # Reporte HTML en <módulo>\target\site\jacoco\index.html
+mvnw.cmd verify   # Además falla si algún microservicio baja del 80 %
+```
+
+![Reportes de cobertura de los microservicios](docs/cobertura-backend.png)
+
 ## Endpoints
 
 Todos se pueden llamar directo en el puerto de su microservicio o **a través del API Gateway** con la misma ruta,
